@@ -15,6 +15,16 @@ export default function Sidebar({
 
   const navItems = [
     {
+      id: 'home',
+      label: 'Home',
+      icon: (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+      ),
+    },
+    {
       id: 'dashboard',
       label: 'Dashboard',
       icon: (
@@ -101,7 +111,7 @@ export default function Sidebar({
                 {item.icon}
                 <span className="flex-1">{item.label}</span>
                 {item.badge > 0 && (
-                  <span className="text-[#0A2A5E] text-xs font-bold px-2 py-0.5 rounded-full" style={{ backgroundColor: '#F5B301' }}>
+                  <span className="text-[#0A2A5E] text-xs font-bold px-2 py-0.5 rounded-full bg-white">
                     {item.badge}
                   </span>
                 )}
@@ -111,7 +121,7 @@ export default function Sidebar({
         </nav>
 
         <div className="p-4 border-t border-white/10">
-          <p className="text-white/40 text-xs text-center">Group 5 · HCD Project · 2026</p>
+          <p className="text-white/40 text-xs text-center">© {new Date().getFullYear()} Digital Filing Assistant. All rights reserved.</p>
         </div>
       </aside>
 

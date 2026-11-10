@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GUI Design Report, Digital Filing Assistant, Group 5</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    @page {
+      size: A4;
+      margin: 12mm 16mm 10mm 16mm;
+      @bottom-right { content: "Page " counter(page); font-size: 8.5pt; }
+    }
+
+    body {
+      font-family: "Noto Sans", Arial, sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.38;
+      color: #000;
+      background: #fff;
+    }
+
+    .page-break { page-break-before: always; }
+
+    /* Cover */
+    .cover {
+      height: 270mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+    }
+    .cover-top {
+      text-align: left;
+    }
+    .cover-top img.logo {
+      width: 24mm;
+      height: auto;
+      display: block;
+    }
+    .cover-header-text {
+      text-align: center;
+      margin-top: 5mm;
+    }
+    .cover-header-text .inst-name {
+      font-size: 13pt;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 1mm;
+    }
+    .cover-header-text .inst-sub {
+      font-size: 10pt;
+      line-height: 1.45;
+    }
+
+    .cover-body {
+      text-align: center;
+      margin-top: auto;
+      margin-bottom: auto;
+      padding: 6mm 0;
+    }
+    .cover-body .title { font-size: 16pt; font-weight: 700; margin-bottom: 3.5mm; }
+    .cover-body .subtitle { font-size: 10.5pt; font-style: italic; margin-bottom: 12mm; line-height: 1.4; }
+    .cover-body .grp-label { font-size: 10.5pt; font-weight: 700; margin-bottom: 2.5mm; }
+    .cover-body .members { font-size: 10.5pt; line-height: 1.95; }
+
+    .cover-footer {
+      text-align: center;
+      font-size: 10pt;
+      padding-bottom: 2mm;
+    }
+
+    /* Content */
+    h1 { font-size: 11pt; font-weight: 700; margin-top: 3mm; margin-bottom: 1mm; }
+    h2 { font-size: 10pt; font-weight: 700; margin-top: 2.5mm; margin-bottom: 0.8mm; }
+    p { font-size: 9.5pt; margin-bottom: 1.2mm; text-align: justify; }
+
+    .feature { margin-bottom: 0.8mm; }
+    .feature .feat-num { font-weight: 700; display: inline; font-size: 9.5pt; }
+    .feature p { display: inline; margin: 0; font-size: 9.5pt; }
+
+    p.ref { font-size: 8.5pt; margin-bottom: 1mm; text-align: left; }
+
+    .figure-container {
+      margin: 2.5mm 0 2.5mm 0;
+      text-align: center;
+    }
+    .figure-container img {
+      width: 100%;
+      max-width: 152mm;
+      height: auto;
+      border: 1px solid #c8d3e0;
+      border-radius: 4px;
+      display: block;
+      margin: 0 auto;
+    }
+    .figure-caption {
+      font-size: 8.5pt;
+      font-style: italic;
+      color: #333;
+      margin-top: 1.5mm;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+
+<!-- COVER PAGE -->
+<div class="cover">
+
+  <div class="cover-header">
+    <div class="cover-top">
+      <img class="logo" src="logo.png" alt="University of Rwanda logo" />
+    </div>
+    <div class="cover-header-text">
+      <div class="inst-name">UNIVERSITY OF RWANDA</div>
+      <div class="inst-sub">
+        College of Science and Technology<br>
+        School of Information and Communication Technology<br>
+        Department of Computer Science
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-body">
+    <div class="title">GUI Design and Feature Planning Report</div>
+    <div class="subtitle">
+      Digital Filing Assistant: AI-Powered Document Management System<br>
+      Course: Human-Centered Design
+    </div>
+
+    <div class="grp-label">Prepared By: Group 5</div>
+    <div class="members">
+      1.&nbsp; Ishami Bega Gaelle &nbsp;&nbsp; 224011161<br>
+      2.&nbsp; Mugisha Amuza &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 224015767<br>
+      3.&nbsp; Kwizera David &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 224003995<br>
+      4.&nbsp; Irakiza Elissa &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 224006832<br>
+      5.&nbsp; Mfashingabo Abel &nbsp;&nbsp;&nbsp;&nbsp; 224004894
+    </div>
+  </div>
+
+  <div class="cover-footer">
+    Date: 13 October 2026 &nbsp;&middot;&nbsp; HCD In-Class GUI Design Session
+  </div>
+
+</div>
+
+
+<!-- PAGE 2: INTRODUCTION + ACCEPTED FEATURES -->
+
+<h1>1. Introduction</h1>
+
+<p>
+  This report presents the outcome of the in-class GUI design and feature planning session conducted
+  on 13 October 2026. Each group was required to sketch their project interface, identify the
+  interactive features needed, agree on their arrangement for target users, and compile the
+  decisions into a written report for submission by 2:00 PM.
+</p>
+
+<p>
+  Our project is the <strong>Digital Filing Assistant</strong>, a web-based application that helps
+  University of Rwanda students store, organise, search, and track personal and academic documents
+  in one place. Every uploaded file is automatically analysed by Google Gemini, which extracts
+  structured information such as category, issue date, and expiration date without manual input
+  (ISO, 2019).
+</p>
+
+<p>
+  The interface is a responsive web application with a persistent sidebar on desktop that collapses
+  into a top navigation bar on mobile. The visual design uses Noto Sans, navy blue as the primary
+  colour, and light grey-blue document cards, all chosen to exceed the 4.5:1 contrast ratio for
+  accessible text. All interactive controls meet the 44 by 44 pixel touch-target guideline, and
+  status information is always communicated with both colour and text (W3C, 2023).
+</p>
+
+<h1>2. Features</h1>
+
+<h2>2.1 Accepted Features</h2>
+
+<p>
+  The features below were agreed upon during the session. They cover those already built into
+  the working prototype and new ones the group decided to add.
+</p>
+
+<div class="feature">
+  <span class="feat-num">2.1.1 Document Upload.</span>
+  <p>
+    The upload screen presents a bordered drop zone with a "Select File" button, accepting PDF, JPG,
+    and PNG files up to twenty megabytes. The AI analyses the file immediately and shows a spinner
+    during processing. If the AI fails, the user can save the file without AI data (Norman, 2013).
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.1.2 Dashboard.</span>
+  <p>
+    The main screen displays all stored documents as a responsive card grid. Each card shows the
+    filename, AI-assigned category badge, date added, and expiration date. An expiry status label
+    with an icon appears on cards that are expired or expiring soon. A live search bar filters the
+    grid in real time.
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.1.3 Action Required View.</span>
+  <p>
+    Accessible from the sidebar, this view collects all documents with an expiration date and groups
+    them into Expired, Expiring within Thirty Days, and Active, sorted most urgent first. A numeric
+    badge on the sidebar shows the count at all times.
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.1.4 Document Preview Modal.</span>
+  <p>
+    Clicking any card opens a full-screen overlay with three panels: the left panel embeds the
+    original file via an iframe; the centre panel shows all AI-extracted metadata with Edit and
+    Download buttons; and the right panel holds the Ask AI chat interface.
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.1.5 Delete Document.</span>
+  <p>
+    A delete button on each card and in the preview modal. A confirmation prompt appears before
+    permanent removal, giving the user an opportunity to cancel (Norman, 2013).
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.1.6 Edit and Correct Metadata.</span>
+  <p>
+    An edit button in the preview modal opens an inline form where the user can correct the
+    category, dates, or any extracted field. Saving sends a partial update to the server and
+    refreshes the card without reloading the page.
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.1.7 Download Document.</span>
+  <p>
+    A download button on each card and in the preview modal triggers the browser's native file-save
+    dialog by changing the HTTP response header to an attachment disposition.
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.1.8 Sort and Filter Controls.</span>
+  <p>
+    A sort dropdown and category filter appear in the toolbar above the document grid. The sort
+    dropdown orders documents by date added, expiration date, or category name. Both controls
+    operate client-side with no additional server requests.
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.1.9 Statistics Summary Cards.</span>
+  <p>
+    Four cards above the document grid show total documents, number expired, number expiring within
+    thirty days, and number currently active. Values update automatically on any document change.
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.1.10 Ask AI About a Document.</span>
+  <p>
+    The right panel of the preview modal provides a chat interface where the user can type a
+    plain-English question about any open document and receive a streamed answer from the AI.
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.1.11 Duplicate Detection.</span>
+  <p>
+    Before saving an upload, the system computes a SHA-256 fingerprint and compares it against all
+    stored fingerprints. If a match is found, the user can replace the existing file, keep both,
+    or cancel.
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.1.12 Full-Text Search.</span>
+  <p>
+    The live search will be upgraded to query the complete extracted text using SQLite's FTS5 engine
+    on the server, making searches faster when the document vault grows large.
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.1.13 Archive and Restore.</span>
+  <p>
+    An Archive button in the preview modal moves a document to a dedicated Archived section
+    accessible from a new sidebar entry. A Restore button returns it at any time. The
+    <em>is_archived</em> column already exists in the data model.
+  </p>
+</div>
+
+
+
+
+<h2>2.2 Excluded Features</h2>
+
+<p>
+  The following features were proposed but rejected. Each rejection is documented as a required
+  step in the Human-Centered Design process (ISO, 2019).
+</p>
+
+<div class="feature">
+  <span class="feat-num">2.2.1 User Login and Account System.</span>
+  <p>
+    Implementing authentication correctly requires password hashing, session token management, and
+    protection against common attacks. Doing this poorly in an academic prototype introduces
+    genuine security risks. The system is designed as a single-user local tool (Norman, 2013).
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.2.2 Real-Time Collaboration.</span>
+  <p>
+    Supporting multiple simultaneous users requires persistent WebSocket connections and a database
+    that handles concurrent writes. The current SQLite database is a single-writer store and cannot
+    support this pattern without replacing the entire database engine (ISO, 2019).
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.2.3 Handwritten Document OCR.</span>
+  <p>
+    The current AI model handles printed and typed documents reliably. Handwritten content requires
+    a specialised model such as Google Cloud Document AI, which carries additional cost and delivers
+    lower accuracy on multilingual handwriting (Google, 2024).
+  </p>
+</div>
+
+<div class="feature">
+  <span class="feat-num">2.2.4 Offline Mode.</span>
+  <p>
+    A genuine offline mode requires a Service Worker, a local browser database, and a
+    synchronisation engine. This constitutes a second full engineering project and is beyond the
+    scope of an HCD course prototype (W3C, 2023).
+  </p>
+</div>
+
+
+
+<h1>3. Interface Design and Feature Arrangement</h1>
+
+<p>
+  Following the in-class Human-Centered Design session, the group agreed upon the screen layout
+  and the placement of interactive elements based on student workflow priorities. The interface
+  prioritises fast scanning, immediate awareness of expiring credentials, and zero-clutter file retrieval.
+</p>
+
+<h2>3.1 Dashboard Layout</h2>
+<p>
+  The main dashboard positions the persistent navigation bar on the left, an omnipresent search and upload header at the top, a four-card status summary row for immediate feedback, followed by filter pills and the primary document card grid.
+</p>
+
+<div class="figure-container">
+  <img src="dashboard_gui.png" alt="Main Dashboard GUI Wireframe and Feature Arrangement" />
+  <div class="figure-caption">Figure 1: Digital Filing Assistant &mdash; Main Dashboard Interface Layout and Feature Arrangement.</div>
+</div>
+
+<div class="page-break"></div>
+
+<h2>3.2 Action Required & Expiration Tracking View</h2>
+<p>
+  Dedicated to time-critical academic files, this view arranges items into priority triage tiers (Expired, Expiring in 30 Days, and Active) alongside a visual compliance health audit gauge, ensuring students never miss critical renewal deadlines.
+</p>
+
+<div class="figure-container">
+  <img src="action_required_gui.png" alt="Action Required GUI Wireframe and Expiration Tracking" />
+  <div class="figure-caption">Figure 2: Action Required Interface &mdash; Expiration Tracking and Compliance Health Audit.</div>
+</div>
+
+<h1>4. Conclusion</h1>
+
+<p>
+  The in-class design session produced a clear picture of where the Digital Filing Assistant stands
+  and where it needs to go. Starting from a working prototype with document upload, AI metadata
+  extraction, a searchable dashboard, expiry alerts, and an inline preview, the group agreed to add
+  thirteen features: deletion, metadata editing, file download, sort and filter controls, statistics
+  cards, a three-panel preview modal with an Ask AI chat panel, duplicate detection, full-text
+  search, and an archive system.
+</p>
+
+<p>
+  Four proposed features (user login, real-time collaboration, handwritten OCR, and offline mode)
+  were excluded as incompatible with the current technical scope or database design. Documenting
+  these exclusions ensures design decisions remain intentional and traceable, a core requirement
+  of Human-Centered Design (ISO, 2019; Norman, 2013). The agreed interface places the most frequent
+  actions at the centre of the screen, with status always visible through the sidebar badge and
+  statistics row. The next step is to implement these features and conduct usability testing with
+  university students to validate the agreed layout.
+</p>
+
+
+<h1>5. References</h1>
+
+<p class="ref">
+  Google. (2024). <em>Document AI: Process documents with AI.</em> Google Cloud Documentation.
+  https://cloud.google.com/document-ai
+</p>
+
+<p class="ref">
+  International Organization for Standardization. (2019).
+  <em>ISO 9241-210:2019 Ergonomics of human-system interaction, Part 210:
+  Human-centred design for interactive systems.</em> ISO.
+</p>
+
+<p class="ref">
+  Norman, D. A. (2013). <em>The design of everyday things</em> (Revised and expanded ed.).
+  Basic Books.
+</p>
+
+<p class="ref">
+  University of Rwanda. (2026). <em>Unit 2: Graphics Display Systems</em>
+  [Course slides]. Department of Computer Science.
+</p>
+
+<p class="ref">
+  World Wide Web Consortium. (2023).
+  <em>Web Content Accessibility Guidelines (WCAG) 2.2.</em> W3C.
+  https://www.w3.org/TR/WCAG22/
+</p>
+
+
+</body>
+</html>

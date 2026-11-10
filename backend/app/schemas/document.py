@@ -15,6 +15,7 @@ class DocumentResponse(BaseModel):
     filename: str
     filepath: str
     file_type: str
+    file_hash: Optional[str] = None
     category: Optional[str]
     issue_date: Optional[date]
     expiration_date: Optional[date]

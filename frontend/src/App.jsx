@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react'
 import './index.css'
 import Sidebar from './components/Sidebar'
+import HomeView from './components/HomeView'
 import Dashboard from './components/Dashboard'
 import UploadView from './components/UploadView'
 import AlertsView from './components/AlertsView'
 
 function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [currentView, setCurrentView]     = useState('dashboard');
+  const [currentView, setCurrentView]     = useState('home');
   const [documents, setDocuments]         = useState([]);
   const [loading, setLoading]             = useState(true);
 
@@ -57,14 +58,17 @@ function App() {
         {/* Mobile padding for the fixed top bar */}
         <div className="h-14 md:h-0"></div>
 
+        {currentView === 'home' && (
+          <HomeView documents={documents} loading={loading} setCurrentView={setCurrentView} fetchDocuments={fetchDocuments} />
+        )}
         {currentView === 'dashboard' && (
-          <Dashboard documents={documents} loading={loading} setCurrentView={setCurrentView} />
+          <Dashboard documents={documents} loading={loading} setCurrentView={setCurrentView} fetchDocuments={fetchDocuments} />
         )}
         {currentView === 'upload' && (
           <UploadView fetchDocuments={fetchDocuments} setCurrentView={setCurrentView} />
         )}
         {currentView === 'alerts' && (
-          <AlertsView documents={documents} setCurrentView={setCurrentView} />
+          <AlertsView documents={documents} setCurrentView={setCurrentView} fetchDocuments={fetchDocuments} />
         )}
       </main>
     </div>

@@ -2,6 +2,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.database import engine, Base
 import os
+from dotenv import load_dotenv
+
+# Load environment variables (.env)
+load_dotenv()
 
 # Create the uploads directory if it doesn't exist
 os.makedirs("uploads", exist_ok=True)
@@ -11,6 +15,21 @@ from app.models.document import Document
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
+
+# Ensure file_hash column exists for duplicate detection
+def ensure_file_hash_column():
+    try:
+        with engine.connect() as conn:
+            from sqlalchemy import text
+            res = conn.execute(text("PRAGMA table_info(documents)")).fetchall()
+            cols = [r[1] for r in res]
+            if "file_hash" not in cols:
+                conn.execute(text("ALTER TABLE documents ADD COLUMN file_hash VARCHAR"))
+                conn.commit()
+    except Exception as e:
+        print("Note on file_hash column check:", e)
+
+ensure_file_hash_column()
 
 app = FastAPI(
     title="Digital Filing Assistant API",
@@ -31,5 +50,6 @@ app.add_middleware(
 def read_root():
     return {"message": "Welcome to the Digital Filing Assistant API"}
 
-from app.api import documents
+from app.api import documents, system
 app.include_router(documents.router, prefix="/api/documents", tags=["Documents"])
+app.include_router(system.router, prefix="/api/system", tags=["System"])

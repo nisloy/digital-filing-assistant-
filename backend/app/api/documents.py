@@ -4,12 +4,13 @@ from sqlalchemy.orm import Session
 import shutil
 import os
 import uuid
+import hashlib
 from pathlib import Path
 
 from app.core.database import get_db
 from app.models.document import Document
-from app.schemas.document import DocumentResponse
-from typing import List
+from app.schemas.document import DocumentResponse, DocumentUpdate
+from typing import List, Optional
 
 router = APIRouter()
 
@@ -26,18 +27,106 @@ UPLOAD_DIR.mkdir(exist_ok=True)
 async def upload_document(
     file: UploadFile = File(...), 
     skip_ai: bool = False,
+    allow_duplicate: bool = False,
+    replace_id: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    # 1. Generate unique filename to avoid collisions
+    from datetime import datetime
+    
+    # Read file contents and compute SHA-256 fingerprint
+    try:
+        content = await file.read()
+        file_hash = hashlib.sha256(content).hexdigest()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Could not read upload stream: {e}")
+
+    # Handle replacement of an existing document if requested
+    if replace_id:
+        target_doc = db.query(Document).filter(Document.id == replace_id).first()
+        if not target_doc:
+            raise HTTPException(status_code=404, detail="Target document to replace was not found")
+
+        # Overwrite physical file or save to a new path
+        file_path = Path(target_doc.filepath)
+        try:
+            with file_path.open("wb") as buffer:
+                buffer.write(content)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Could not overwrite file on disk: {e}")
+
+        metadata = None
+        if not skip_ai:
+            from app.services.ai_service import extract_document_metadata
+            metadata = extract_document_metadata(str(file_path))
+            if metadata and "ai_extraction_error" in metadata.get("extracted_data", {}):
+                error_msg = metadata["extracted_data"]["ai_extraction_error"]
+                raise HTTPException(
+                    status_code=400, 
+                    detail={"code": "AI_EXTRACTION_FAILED", "message": error_msg}
+                )
+
+        target_doc.filename = file.filename
+        target_doc.file_type = file.content_type
+        target_doc.file_hash = file_hash
+
+        if metadata and not skip_ai:
+            target_doc.category = metadata.get("category", "Uncategorized")
+            issue_date_str = metadata.get("issue_date")
+            if issue_date_str:
+                try:
+                    target_doc.issue_date = datetime.strptime(issue_date_str, "%Y-%m-%d").date()
+                except ValueError:
+                    target_doc.issue_date = None
+            else:
+                target_doc.issue_date = None
+
+            exp_date_str = metadata.get("expiration_date")
+            if exp_date_str:
+                try:
+                    target_doc.expiration_date = datetime.strptime(exp_date_str, "%Y-%m-%d").date()
+                except ValueError:
+                    target_doc.expiration_date = None
+            else:
+                target_doc.expiration_date = None
+
+            target_doc.extracted_data = metadata.get("extracted_data", {})
+        elif skip_ai:
+            target_doc.extracted_data = {"note": "Stored without AI metadata"}
+
+        db.commit()
+        db.refresh(target_doc)
+        return target_doc
+
+    # Check for duplicates by SHA-256 fingerprint if not explicitly allowed
+    if not allow_duplicate:
+        existing_doc = db.query(Document).filter(Document.file_hash == file_hash).first()
+        if existing_doc:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "DUPLICATE_DETECTED",
+                    "message": f"A duplicate file '{existing_doc.filename}' already exists in your vault.",
+                    "existing_document": {
+                        "id": existing_doc.id,
+                        "filename": existing_doc.filename,
+                        "category": existing_doc.category,
+                        "issue_date": existing_doc.issue_date.isoformat() if existing_doc.issue_date else None,
+                        "expiration_date": existing_doc.expiration_date.isoformat() if existing_doc.expiration_date else None,
+                        "created_at": existing_doc.created_at.isoformat() if existing_doc.created_at else None
+                    }
+                }
+            )
+
+    # 1. Generate unique filename to avoid disk collisions
     file_id = str(uuid.uuid4())
     extension = os.path.splitext(file.filename)[1]
     new_filename = f"{file_id}{extension}"
     file_path = UPLOAD_DIR / new_filename
     
-    # 2. Save the original file to disk safely
+    # 2. Save file to disk
     try:
         with file_path.open("wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+            buffer.write(content)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Could not save file to disk: {e}")
     
@@ -49,8 +138,8 @@ async def upload_document(
         
         # If AI extraction failed, don't store it yet. Tell the frontend to ask the user.
         if metadata and "ai_extraction_error" in metadata.get("extracted_data", {}):
-            # Delete the orphaned file since we aren't saving it to the DB yet
-            os.remove(file_path)
+            if os.path.exists(file_path):
+                os.remove(file_path)
             error_msg = metadata["extracted_data"]["ai_extraction_error"]
             raise HTTPException(
                 status_code=400, 
@@ -58,12 +147,12 @@ async def upload_document(
             )
     
     # 4. Create database record
-    from datetime import datetime
     new_doc = Document(
         id=file_id,
         filename=file.filename,
         filepath=str(file_path),
         file_type=file.content_type,
+        file_hash=file_hash,
         category="Uncategorized"
     )
     
@@ -110,3 +199,45 @@ async def get_document_file(document_id: str, db: Session = Depends(get_db)):
         media_type=doc.file_type, 
         content_disposition_type="inline"
     )
+
+@router.put("/{document_id}", response_model=DocumentResponse)
+async def update_document(
+    document_id: str,
+    update_data: DocumentUpdate,
+    db: Session = Depends(get_db)
+):
+    doc = db.query(Document).filter(Document.id == document_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    if update_data.category is not None:
+        doc.category = update_data.category
+    if update_data.issue_date is not None:
+        doc.issue_date = update_data.issue_date
+    if update_data.expiration_date is not None:
+        doc.expiration_date = update_data.expiration_date
+    if update_data.extracted_data is not None:
+        doc.extracted_data = update_data.extracted_data
+    if update_data.is_archived is not None:
+        doc.is_archived = update_data.is_archived
+
+    db.commit()
+    db.refresh(doc)
+    return doc
+
+@router.delete("/{document_id}")
+async def delete_document(document_id: str, db: Session = Depends(get_db)):
+    doc = db.query(Document).filter(Document.id == document_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    # Safely remove physical attached file if it exists
+    if doc.filepath and os.path.exists(doc.filepath):
+        try:
+            os.remove(doc.filepath)
+        except OSError as e:
+            print(f"Warning: Could not remove file {doc.filepath}: {e}")
+
+    db.delete(doc)
+    db.commit()
+    return {"message": "Document and attached file deleted successfully", "id": document_id}

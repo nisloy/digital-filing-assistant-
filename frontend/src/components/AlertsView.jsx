@@ -1,8 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
+import DocumentModal from './DocumentModal';
 
-export default function AlertsView({ documents, setCurrentView }) {
-  const [previewDoc, setPreviewDoc] = React.useState(null);
+export default function AlertsView({ documents, setCurrentView, fetchDocuments }) {
+  const [previewDoc, setPreviewDoc] = useState(null);
   const today = new Date();
+
+  const handleDocUpdated = (updatedDoc) => {
+    setPreviewDoc(updatedDoc);
+    if (fetchDocuments) fetchDocuments();
+  };
+
+  const handleDocDeleted = (deletedId) => {
+    setPreviewDoc(null);
+    if (fetchDocuments) fetchDocuments();
+  };
 
   const alerts = documents
     .filter(doc => doc.expiration_date)
@@ -24,7 +35,7 @@ export default function AlertsView({ documents, setCurrentView }) {
     const badgeStyle = isExpired
       ? { backgroundColor: '#FCEAEA', color: '#B3261E' }
       : isWarning
-        ? { backgroundColor: '#F5B301', color: '#0A2A5E' }
+        ? { backgroundColor: '#E0F2FE', color: '#0369A1' }
         : { backgroundColor: '#E6F4EC', color: '#1B6E3C' };
 
     const badgeLabel = isExpired
@@ -37,7 +48,7 @@ export default function AlertsView({ documents, setCurrentView }) {
       <article
         key={doc.id}
         className="flex flex-col rounded-xl p-5 transition-all hover:-translate-y-1 hover:shadow-md"
-        style={{ backgroundColor: '#E8EEF7', border: isExpired ? '1px solid #B3261E' : isWarning ? '1px solid #F5B301' : '1px solid rgba(10,42,94,0.1)' }}>
+        style={{ backgroundColor: '#E8EEF7', border: isExpired ? '1px solid #B3261E' : isWarning ? '1px solid #0369A1' : '1px solid rgba(10,42,94,0.1)' }}>
 
         {/* Status badge + category */}
         <div className="flex items-start justify-between gap-2 mb-3">
@@ -134,8 +145,8 @@ export default function AlertsView({ documents, setCurrentView }) {
 
           {expiringSoon.length > 0 && (
             <section aria-label="Documents expiring within 30 days">
-              <SectionHeading color="#7a5c00">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5B301" strokeWidth="2" aria-hidden="true">
+              <SectionHeading color="#0369A1">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0369A1" strokeWidth="2" aria-hidden="true">
                   <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                   <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                 </svg>
@@ -158,35 +169,14 @@ export default function AlertsView({ documents, setCurrentView }) {
         </div>
       )}
 
-      {/* In-App Preview Modal */}
+      {/* In-App Preview & Edit / Delete Modal */}
       {previewDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => setPreviewDoc(null)}>
-          <div className="bg-white w-full max-w-5xl h-[90vh] rounded-xl flex flex-col overflow-hidden shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4" style={{ backgroundColor: '#0A2A5E', color: 'white' }}>
-              <div className="flex items-center gap-3 overflow-hidden">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                </svg>
-                <h3 className="font-bold truncate" style={{ fontSize: '18px' }}>{previewDoc.filename}</h3>
-              </div>
-              <button 
-                onClick={() => setPreviewDoc(null)}
-                className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-                aria-label="Close preview"
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-              </button>
-            </div>
-            <div className="flex-1 bg-[#E8EEF7] relative">
-              <iframe 
-                src={`${import.meta.env.VITE_API_URL || 'http://127.0.0.1:8080'}/api/documents/${previewDoc.id}/file`} 
-                title={`Preview of ${previewDoc.filename}`}
-                className="w-full h-full border-none"
-              />
-            </div>
-          </div>
-        </div>
+        <DocumentModal
+          document={previewDoc}
+          onClose={() => setPreviewDoc(null)}
+          onDocumentUpdated={handleDocUpdated}
+          onDocumentDeleted={handleDocDeleted}
+        />
       )}
     </div>
   );

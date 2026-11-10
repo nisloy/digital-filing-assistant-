@@ -13,6 +13,7 @@ class Document(Base):
     filename = Column(String, nullable=False)
     filepath = Column(String, nullable=False)
     file_type = Column(String, nullable=False)
+    file_hash = Column(String, index=True, nullable=True)
     
     # Indexed for fast filtering on the dashboard
     category = Column(String, index=True)

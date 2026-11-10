@@ -5,7 +5,7 @@
   /* HCD Report Color Palette */
   --color-navy:      #0A2A5E;  /* Main – Header, buttons, links */
   --color-surface:   #E8EEF7;  /* Surface – Cards, file rows */
-  --color-amber:     #F5B301;  /* Reminder – Deadline alerts */
+  --color-ice-blue:  #E0F2FE;  /* Reminder / Info – Deadline alerts */
   --color-hcd-red:   #B3261E;  /* Error – Failed upload, wrong input */
   --color-hcd-green: #1B6E3C;  /* Success – File saved, reminder set */
 
@@ -74,10 +74,10 @@
   transform: translateY(-1px);
 }
 
-/* === Amber Alert Badge === */
+/* === Info / Reminder Badge – Ice Blue (No yellow) === */
 @utility badge-amber {
-  background-color: #F5B301;
-  color: #0A2A5E;
+  background-color: #E0F2FE;
+  color: #0369A1;
   font-weight: 700;
   font-size: 14px;
   padding: 0.2rem 0.6rem;
@@ -119,9 +119,9 @@
 }
 
 @utility alert-amber {
-  background-color: #FEF8E7;
-  border: 1px solid #F5B301;
-  color: #0A2A5E;
+  background-color: #F0F9FF;
+  border: 1px solid #0284C7;
+  color: #0369A1;
   border-radius: 0.5rem;
   padding: 0.75rem 1rem;
   font-size: 16px;
