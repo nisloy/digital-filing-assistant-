@@ -9,15 +9,37 @@ from pathlib import Path
 
 from app.core.database import get_db
 from app.models.document import Document
-from app.schemas.document import DocumentResponse, DocumentUpdate
+from app.schemas.document import DocumentResponse, DocumentUpdate, AskRequest, AskResponse
+from app.api.auth import get_current_user
+from app.models.user import User
+from app.services.document_store import delete_all_user_documents
 from typing import List, Optional
 
 router = APIRouter()
 
+
+def _get_user_doc(db: Session, user: User, document_id: str) -> Document:
+    """Fetch a document only if it belongs to the logged-in user."""
+    doc = db.query(Document).filter(Document.id == document_id, Document.user_id == user.id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return doc
+
+
 @router.get("/", response_model=List[DocumentResponse])
-async def get_all_documents(db: Session = Depends(get_db)):
-    docs = db.query(Document).order_by(Document.created_at.desc()).all()
+async def get_all_documents(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    docs = (db.query(Document)
+              .filter(Document.user_id == user.id)
+              .order_by(Document.created_at.desc())
+              .all())
     return docs
+
+
+@router.delete("/")
+async def delete_all_documents(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Delete everything: all of the user's documents and their files."""
+    count = delete_all_user_documents(db, user.id)
+    return {"message": f"Deleted {count} document(s)", "deleted": count}
 
 UPLOAD_DIR = Path("uploads")
 # Ensure the directory exists (though main.py does it too)
@@ -29,7 +51,8 @@ async def upload_document(
     skip_ai: bool = False,
     allow_duplicate: bool = False,
     replace_id: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
 ):
     from datetime import datetime
     
@@ -42,7 +65,7 @@ async def upload_document(
 
     # Handle replacement of an existing document if requested
     if replace_id:
-        target_doc = db.query(Document).filter(Document.id == replace_id).first()
+        target_doc = db.query(Document).filter(Document.id == replace_id, Document.user_id == user.id).first()
         if not target_doc:
             raise HTTPException(status_code=404, detail="Target document to replace was not found")
 
@@ -99,7 +122,9 @@ async def upload_document(
 
     # Check for duplicates by SHA-256 fingerprint if not explicitly allowed
     if not allow_duplicate:
-        existing_doc = db.query(Document).filter(Document.file_hash == file_hash).first()
+        existing_doc = (db.query(Document)
+                          .filter(Document.file_hash == file_hash, Document.user_id == user.id)
+                          .first())
         if existing_doc:
             raise HTTPException(
                 status_code=409,
@@ -153,7 +178,8 @@ async def upload_document(
         filepath=str(file_path),
         file_type=file.content_type,
         file_hash=file_hash,
-        category="Uncategorized"
+        category="Uncategorized",
+        user_id=user.id
     )
     
     if metadata and not skip_ai:
@@ -185,10 +211,8 @@ async def upload_document(
     return new_doc
 
 @router.get("/{document_id}/file")
-async def get_document_file(document_id: str, db: Session = Depends(get_db)):
-    doc = db.query(Document).filter(Document.id == document_id).first()
-    if not doc:
-        raise HTTPException(status_code=404, detail="Document metadata not found")
+async def get_document_file(document_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    doc = _get_user_doc(db, user, document_id)
     
     if not os.path.exists(doc.filepath):
         raise HTTPException(status_code=404, detail="Actual file not found on disk")
@@ -204,11 +228,10 @@ async def get_document_file(document_id: str, db: Session = Depends(get_db)):
 async def update_document(
     document_id: str,
     update_data: DocumentUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
 ):
-    doc = db.query(Document).filter(Document.id == document_id).first()
-    if not doc:
-        raise HTTPException(status_code=404, detail="Document not found")
+    doc = _get_user_doc(db, user, document_id)
 
     if update_data.category is not None:
         doc.category = update_data.category
@@ -226,10 +249,8 @@ async def update_document(
     return doc
 
 @router.delete("/{document_id}")
-async def delete_document(document_id: str, db: Session = Depends(get_db)):
-    doc = db.query(Document).filter(Document.id == document_id).first()
-    if not doc:
-        raise HTTPException(status_code=404, detail="Document not found")
+async def delete_document(document_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    doc = _get_user_doc(db, user, document_id)
 
     # Safely remove physical attached file if it exists
     if doc.filepath and os.path.exists(doc.filepath):
@@ -241,3 +262,27 @@ async def delete_document(document_id: str, db: Session = Depends(get_db)):
     db.delete(doc)
     db.commit()
     return {"message": "Document and attached file deleted successfully", "id": document_id}
+
+
+@router.post("/{document_id}/ask", response_model=AskResponse)
+async def ask_about_document(
+    document_id: str,
+    body: AskRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
+    """Ask AI: answer a question about one document (sends the file to Google Gemini)."""
+    doc = _get_user_doc(db, user, document_id)
+    question = body.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Please type a question.")
+    if len(question) > 2000:
+        raise HTTPException(status_code=400, detail="Your question is too long. Keep it under 2000 characters.")
+    if not os.path.exists(doc.filepath):
+        raise HTTPException(status_code=404, detail="The file for this document is missing.")
+
+    from app.services.ai_service import ask_document_question
+    answer, error = ask_document_question(doc.filepath, doc.file_type, question, body.history[-10:])
+    if error:
+        raise HTTPException(status_code=502, detail=error)
+    return AskResponse(answer=answer)

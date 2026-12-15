@@ -1,4 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { authFetch, errorMessage as readError } from '../api';
+
+const ASK_SUGGESTIONS = [
+  'Summarise this document',
+  'When does it expire?',
+  'What are the most important details?',
+];
 
 export default function DocumentModal({
   document: doc,
@@ -18,7 +25,18 @@ export default function DocumentModal({
   const [expirationDate, setExpirationDate] = useState(doc?.expiration_date || '');
   const [extractedPairs, setExtractedPairs] = useState([]);
 
-  const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8080';
+  // File preview (loaded with the login token, shown from a temporary browser URL)
+  const [fileUrl, setFileUrl] = useState(null);
+  const [fileError, setFileError] = useState(null);
+
+  // Right panel tab and Archive / Ask AI state
+  const [activeTab, setActiveTab] = useState('details'); // 'details' | 'ask'
+  const [isArchiving, setIsArchiving] = useState(false);
+  const [chat, setChat] = useState([]);            // [{ role: 'user' | 'assistant', text }]
+  const [question, setQuestion] = useState('');
+  const [isAsking, setIsAsking] = useState(false);
+  const [askError, setAskError] = useState(null);
+  const chatEndRef = useRef(null);
 
   const categoryPresets = [
     'Certificate',
@@ -55,6 +73,40 @@ export default function DocumentModal({
     setIsConfirmingDelete(false);
     setErrorMessage(null);
   }, [doc]);
+
+  // New document opened: load its file and start a fresh chat
+  useEffect(() => {
+    setActiveTab('details');
+    setChat([]);
+    setQuestion('');
+    setAskError(null);
+    setFileUrl(null);
+    setFileError(null);
+    if (!doc?.id) return;
+
+    let objectUrl = null;
+    let cancelled = false;
+    authFetch(`/api/documents/${doc.id}/file`)
+      .then(async res => {
+        if (!res.ok) throw new Error(await readError(res, 'Could not load the file.'));
+        return res.blob();
+      })
+      .then(blob => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setFileUrl(objectUrl);
+      })
+      .catch(err => { if (!cancelled) setFileError(err.message); });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [doc?.id]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [chat, isAsking]);
 
   if (!doc) return null;
 
@@ -102,7 +154,7 @@ export default function DocumentModal({
     };
 
     try {
-      const res = await fetch(`${API_URL}/api/documents/${doc.id}`, {
+      const res = await authFetch(`/api/documents/${doc.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -129,7 +181,7 @@ export default function DocumentModal({
     setErrorMessage(null);
 
     try {
-      const res = await fetch(`${API_URL}/api/documents/${doc.id}`, {
+      const res = await authFetch(`/api/documents/${doc.id}`, {
         method: 'DELETE'
       });
 
@@ -145,6 +197,52 @@ export default function DocumentModal({
     } catch (err) {
       setErrorMessage(err.message || 'Error deleting document.');
       setIsDeleting(false);
+    }
+  };
+
+  // Archive (hide from Home, Dashboard and Action Required) or restore
+  const handleArchiveToggle = async () => {
+    setIsArchiving(true);
+    setErrorMessage(null);
+    try {
+      const res = await authFetch(`/api/documents/${doc.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_archived: !doc.is_archived })
+      });
+      if (!res.ok) throw new Error(await readError(res, 'Could not update the document.'));
+      const updated = await res.json();
+      if (onDocumentUpdated) onDocumentUpdated(updated);
+      onClose();
+    } catch (err) {
+      setErrorMessage(err.message);
+    } finally {
+      setIsArchiving(false);
+    }
+  };
+
+  // Ask AI about this document
+  const handleAsk = async (text) => {
+    const q = (text ?? question).trim();
+    if (!q || isAsking) return;
+    const history = chat;
+    setChat(prev => [...prev, { role: 'user', text: q }]);
+    setQuestion('');
+    setAskError(null);
+    setIsAsking(true);
+    try {
+      const res = await authFetch(`/api/documents/${doc.id}/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q, history })
+      });
+      if (!res.ok) throw new Error(await readError(res, 'The AI could not answer. Please try again.'));
+      const data = await res.json();
+      setChat(prev => [...prev, { role: 'assistant', text: data.answer }]);
+    } catch (err) {
+      setAskError(err.message || 'Cannot reach the server.');
+    } finally {
+      setIsAsking(false);
     }
   };
 
@@ -205,11 +303,17 @@ export default function DocumentModal({
         <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
           {/* Left panel: File viewer */}
           <div className="flex-1 bg-[#E8EEF7] relative min-h-[260px] md:min-h-0">
-            <iframe 
-              src={`${API_URL}/api/documents/${doc.id}/file`} 
-              title={`Preview of ${doc.filename}`}
-              className="w-full h-full border-none absolute inset-0"
-            />
+            {fileUrl ? (
+              <iframe
+                src={fileUrl}
+                title={`Preview of ${doc.filename}`}
+                className="w-full h-full border-none absolute inset-0"
+              />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-[#0A2A5E]">
+                {fileError ? fileError : 'Loading preview…'}
+              </div>
+            )}
           </div>
 
           {/* Right panel: Metadata display or Edit form */}
@@ -296,6 +400,47 @@ export default function DocumentModal({
                   </svg>
                   Delete
                 </button>
+              </div>
+            )}
+
+            {!isEditing && !isConfirmingDelete && (
+              <button
+                onClick={handleArchiveToggle}
+                disabled={isArchiving}
+                className="-mt-3 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-bold transition-all border-2 border-[#0A2A5E] text-[#0A2A5E] bg-white hover:bg-[#E8EEF7] min-h-[44px] text-sm"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {doc.is_archived ? (
+                    <>
+                      <polyline points="1 4 1 10 7 10"></polyline>
+                      <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                    </>
+                  ) : (
+                    <>
+                      <polyline points="21 8 21 21 3 21 3 8"></polyline>
+                      <rect x="1" y="3" width="22" height="5"></rect>
+                      <line x1="10" y1="12" x2="14" y2="12"></line>
+                    </>
+                  )}
+                </svg>
+                {isArchiving ? 'Saving…' : doc.is_archived ? 'Restore from Archive' : 'Archive'}
+              </button>
+            )}
+
+            {!isEditing && !isConfirmingDelete && (
+              <div className="flex rounded-lg p-1 bg-[#E8EEF7]" role="tablist" aria-label="Document panels">
+                {[['details', 'Details'], ['ask', 'Ask AI']].map(([id, label]) => (
+                  <button
+                    key={id}
+                    role="tab"
+                    aria-selected={activeTab === id}
+                    onClick={() => setActiveTab(id)}
+                    className={`flex-1 rounded-md font-bold text-sm transition-all ${activeTab === id ? 'bg-white shadow text-[#0A2A5E]' : 'text-[#5a6a8a] hover:text-[#0A2A5E]'}`}
+                    style={{ minHeight: '38px' }}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             )}
 
@@ -443,6 +588,79 @@ export default function DocumentModal({
                   </button>
                 </div>
               </form>
+            ) : activeTab === 'ask' && !isConfirmingDelete ? (
+              /* ASK AI CHAT */
+              <div className="flex flex-col gap-3 flex-1 min-h-0">
+                <p className="text-xs rounded-lg p-2.5 bg-[#E0F2FE] text-[#0A2A5E] leading-relaxed">
+                  Ask AI sends this document and your question to Google Gemini to get an answer.
+                  Answers can be wrong — check important details in the document.
+                </p>
+
+                <div className="flex flex-col gap-2.5 flex-1 overflow-y-auto min-h-[120px]" aria-live="polite">
+                  {chat.length === 0 && !isAsking && (
+                    <div className="flex flex-col gap-2">
+                      <p className="text-sm text-[#5a6a8a]">Try asking:</p>
+                      {ASK_SUGGESTIONS.map(sug => (
+                        <button
+                          key={sug}
+                          onClick={() => handleAsk(sug)}
+                          className="text-left px-3 py-2 rounded-lg border border-[#0A2A5E]/20 text-sm text-[#0A2A5E] hover:bg-[#E8EEF7] transition-colors"
+                        >
+                          {sug}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {chat.map((m, i) => (
+                    <div
+                      key={i}
+                      className={`max-w-[88%] px-3.5 py-2.5 rounded-xl text-sm leading-relaxed whitespace-pre-wrap break-words ${m.role === 'user' ? 'self-end text-white rounded-br-sm' : 'self-start bg-[#E8EEF7] text-[#0A2A5E] rounded-bl-sm'}`}
+                      style={m.role === 'user' ? { backgroundColor: '#0A2A5E' } : undefined}
+                    >
+                      {m.text}
+                    </div>
+                  ))}
+
+                  {isAsking && (
+                    <div className="self-start px-3.5 py-2.5 rounded-xl bg-[#E8EEF7] text-[#5a6a8a] text-sm flex items-center gap-2">
+                      <div className="w-3.5 h-3.5 border-2 border-[#0A2A5E] border-t-transparent rounded-full animate-spin"></div>
+                      Reading the document…
+                    </div>
+                  )}
+
+                  {askError && (
+                    <div role="alert" className="rounded-lg p-2.5 text-sm bg-[#FCEAEA] text-[#B3261E] border border-[#B3261E]">
+                      {askError}
+                    </div>
+                  )}
+                  <div ref={chatEndRef} />
+                </div>
+
+                <form
+                  onSubmit={e => { e.preventDefault(); handleAsk(); }}
+                  className="flex gap-2 pt-2 border-t border-gray-100"
+                >
+                  <input
+                    type="text"
+                    value={question}
+                    onChange={e => setQuestion(e.target.value)}
+                    placeholder="Ask a question about this document…"
+                    aria-label="Your question"
+                    maxLength={2000}
+                    disabled={isAsking}
+                    className="flex-1 px-3 rounded-lg border-2 border-[#E8EEF7] focus:border-[#0A2A5E] outline-none text-[#0A2A5E] text-sm"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isAsking || !question.trim()}
+                    className="px-4 rounded-lg font-bold text-white text-sm disabled:opacity-50"
+                    style={{ backgroundColor: '#0A2A5E' }}
+                  >
+                    Ask
+                  </button>
+                </form>
+              </div>
             ) : (
               /* VIEW MODE DETAILS */
               <div className="flex flex-col gap-6">

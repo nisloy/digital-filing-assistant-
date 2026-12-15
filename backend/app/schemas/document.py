@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List, Literal
 from datetime import date, datetime
 
 # Schema for the AI response
@@ -34,3 +34,16 @@ class DocumentUpdate(BaseModel):
     expiration_date: Optional[date] = None
     extracted_data: Optional[Dict[str, Any]] = None
     is_archived: Optional[bool] = None
+
+
+# Ask AI chat
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str
+
+class AskRequest(BaseModel):
+    question: str
+    history: List[ChatTurn] = Field(default_factory=list)
+
+class AskResponse(BaseModel):
+    answer: str

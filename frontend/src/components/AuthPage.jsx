@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8080';
+import { API_URL } from '../api';
 
 // Password field with an eye button to show / hide what was typed
 function PasswordInput({ className, ...props }) {
@@ -35,8 +35,8 @@ function PasswordInput({ className, ...props }) {
   );
 }
 
-export default function AuthPage({ onAuthenticated }) {
-  const [mode, setMode]         = useState('login'); // 'login' | 'register'
+export default function AuthPage({ onAuthenticated, initialMode = 'login', onBack }) {
+  const [mode, setMode]         = useState(initialMode); // 'login' | 'register'
   const [fullName, setFullName] = useState('');
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
@@ -92,6 +92,16 @@ export default function AuthPage({ onAuthenticated }) {
     <div className="min-h-screen w-screen flex items-center justify-center px-4"
          style={{ backgroundColor: '#E8EEF7', fontFamily: '"Noto Sans", Arial, sans-serif' }}>
       <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
+        {onBack && (
+          <button type="button" onClick={onBack}
+                  className="mb-4 -mt-2 inline-flex items-center gap-1.5 text-sm font-semibold hover:underline"
+                  style={{ color: '#0A2A5E' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            Back to home
+          </button>
+        )}
         <div className="flex items-center gap-3 mb-6">
           <span className="w-11 h-11 rounded-lg flex items-center justify-center font-bold text-white"
                 style={{ backgroundColor: '#0A2A5E' }}>FA</span>

@@ -6,15 +6,18 @@ from datetime import datetime
 
 from app.core.database import get_db
 from app.models.document import Document
+from app.models.user import User
+from app.api.auth import get_current_user
 
 router = APIRouter()
 
 @router.get("/info")
-def get_system_info(db: Session = Depends(get_db)):
-    total_docs = db.query(Document).count()
+def get_system_info(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    user_docs = db.query(Document).filter(Document.user_id == user.id)
+    total_docs = user_docs.count()
     
     # Calculate expiring documents (within 30 days or expired)
-    all_docs = db.query(Document).all()
+    all_docs = user_docs.all()
     today = datetime.now().date()
     expiring_soon_count = 0
     expired_count = 0
@@ -50,8 +53,8 @@ def get_system_info(db: Session = Depends(get_db)):
                 "badge": "Private Vault Edition",
                 "icon": "personal",
                 "welcome_title": "Welcome to your Personal Document Vault",
-                "tagline": "Private, local-first storage for identity cards, passports, receipts, warranties, and healthcare records.",
-                "description": "Zero cloud leakage. Protects personal credentials on your local machine with automated expiry reminders.",
+                "tagline": "Private storage for identity cards, passports, receipts, warranties, and healthcare records. Files stay on this server; AI features are optional.",
+                "description": "Files are saved on the computer running the Filing Assistant. Only AI reading and Ask AI send a file to Google Gemini, and you can upload without AI.",
                 "recommended_categories": ["Passport", "ID Card", "Receipt", "Invoice", "Bank Statement", "Contract"],
                 "accent_color": "#1B6E3C"
             },
@@ -72,9 +75,9 @@ def get_system_info(db: Session = Depends(get_db)):
             "os_release": platform.release(),
             "machine": platform.machine(),
             "python_version": platform.python_version(),
-            "storage_mode": "Local-First Isolated Storage",
+            "storage_mode": "Files stored on this server; AI features send the file to Google Gemini",
             "storage_path": os.path.abspath("uploads"),
-            "ai_engine": "Google Gemini 1.5 Flash",
+            "ai_engine": "Google Gemini 3.5 Flash-Lite (cloud, optional)",
             "ai_status": "Connected & Operational" if os.getenv("GEMINI_API_KEY") else "API Key Pending",
             "db_type": "SQLite Local Database"
         },

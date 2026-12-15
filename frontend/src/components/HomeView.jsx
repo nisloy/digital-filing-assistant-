@@ -51,7 +51,7 @@ export default function HomeView({ documents, loading, setCurrentView, fetchDocu
       badge: 'Private Vault Edition',
       heading: 'Personal Document Vault',
       greetingPhrase: 'Welcome to your Secure Personal Document Vault.',
-      tagline: 'Private, local-first filing for national IDs, passports, medical records, invoices, and warranties with zero external cloud leakage.',
+      tagline: 'Private filing for national IDs, passports, medical records, invoices, and warranties. Files stay on this server, and AI reading is your choice.',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -66,7 +66,7 @@ export default function HomeView({ documents, loading, setCurrentView, fetchDocu
         { label: 'Bank Statements', category: 'Bank Statement' },
         { label: 'Leases & Agreements', category: 'Contract' },
       ],
-      systemQuote: '100% Local-First Storage: Your confidential records stay protected on this device.'
+      systemQuote: 'Files are saved on this server. Only AI reading and Ask AI send a file to Google Gemini — turn AI off when uploading to keep it here.'
     },
     enterprise: {
       id: 'enterprise',
@@ -360,7 +360,7 @@ export default function HomeView({ documents, loading, setCurrentView, fetchDocu
                 <span className="w-2.5 h-2.5 rounded-full bg-[#1B6E3C] animate-pulse"></span>
                 <p className="text-lg font-bold text-[#0A2A5E]">Google Gemini</p>
               </div>
-              <p className="text-xs text-[#5a6a8a] mt-1">1.5 Flash Multimodal OCR</p>
+              <p className="text-xs text-[#5a6a8a] mt-1">Optional · files you send to AI go to Google</p>
             </div>
           </div>
 
@@ -380,8 +380,8 @@ export default function HomeView({ documents, loading, setCurrentView, fetchDocu
               </div>
             </div>
             <div>
-              <p className="text-lg font-bold text-[#0A2A5E]">Local-First</p>
-              <p className="text-xs text-[#5a6a8a] mt-1">Private on this device</p>
+              <p className="text-lg font-bold text-[#0A2A5E]">On this server</p>
+              <p className="text-xs text-[#5a6a8a] mt-1">Only you can see your files</p>
             </div>
           </div>
         </div>

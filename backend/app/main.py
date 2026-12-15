@@ -32,6 +32,29 @@ def ensure_file_hash_column():
 
 ensure_file_hash_column()
 
+# Ensure user_id column exists so documents belong to an account
+def ensure_user_id_column():
+    try:
+        with engine.connect() as conn:
+            from sqlalchemy import text
+            cols = [r[1] for r in conn.execute(text("PRAGMA table_info(documents)")).fetchall()]
+            if "user_id" not in cols:
+                conn.execute(text("ALTER TABLE documents ADD COLUMN user_id VARCHAR REFERENCES users(id)"))
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_documents_user_id ON documents (user_id)"))
+                conn.commit()
+    except Exception as e:
+        print("Note on user_id column check:", e)
+
+ensure_user_id_column()
+
+# Documents uploaded before accounts existed go to the oldest account
+from app.core.database import SessionLocal
+from app.services.document_store import claim_unowned_documents
+with SessionLocal() as _db:
+    _claimed = claim_unowned_documents(_db)
+    if _claimed:
+        print(f"Assigned {_claimed} document(s) without an owner to the oldest account.")
+
 app = FastAPI(
     title="Digital Filing Assistant API",
     description="Backend API for managing and analyzing documents.",

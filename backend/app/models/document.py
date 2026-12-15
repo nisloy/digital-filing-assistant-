@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Date, Boolean, DateTime, Text, JSON
+from sqlalchemy import Column, String, Date, Boolean, DateTime, Text, JSON, ForeignKey
 from sqlalchemy.sql import func
 import uuid
 from app.core.database import Base
@@ -14,6 +14,9 @@ class Document(Base):
     filepath = Column(String, nullable=False)
     file_type = Column(String, nullable=False)
     file_hash = Column(String, index=True, nullable=True)
+
+    # Owner of the document: each user only sees their own documents
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=True)
     
     # Indexed for fast filtering on the dashboard
     category = Column(String, index=True)

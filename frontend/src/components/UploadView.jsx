@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { authFetch } from '../api';
 
 export default function UploadView({ fetchDocuments, setCurrentView }) {
   const [isUploading, setIsUploading] = useState(false);
@@ -9,9 +10,18 @@ export default function UploadView({ fetchDocuments, setCurrentView }) {
   const [duplicateInfo, setDuplicateInfo] = useState(null);
   const [pendingFile, setPendingFile] = useState(null);
   const fileInputRef = useRef(null);
+  // Privacy choice: read the file with AI (sends it to Google Gemini) or keep it fully on this server
+  const [useAi, setUseAi] = useState(() => localStorage.getItem('dfs_use_ai') !== 'false');
+
+  const toggleUseAi = () => {
+    setUseAi(prev => {
+      localStorage.setItem('dfs_use_ai', String(!prev));
+      return !prev;
+    });
+  };
 
   const handleFileUpload = async (fileToUpload, options = {}) => {
-    const { skipAi = false, allowDuplicate = false, replaceId = null } = options;
+    const { skipAi = !useAi, allowDuplicate = false, replaceId = null } = options;
     const file = fileToUpload || failedFile || pendingFile;
     if (!file) return;
 
@@ -36,16 +46,13 @@ export default function UploadView({ fetchDocuments, setCurrentView }) {
     formData.append('file', file);
 
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8080';
       const params = new URLSearchParams();
       if (skipAi) params.append('skip_ai', 'true');
       if (allowDuplicate) params.append('allow_duplicate', 'true');
       if (replaceId) params.append('replace_id', replaceId);
 
       const queryString = params.toString() ? `?${params.toString()}` : '';
-      const url = `${API_URL}/api/documents/upload${queryString}`;
-
-      const response = await fetch(url, {
+      const response = await authFetch(`/api/documents/upload${queryString}`, {
         method: 'POST',
         body: formData,
       });
@@ -105,9 +112,36 @@ export default function UploadView({ fetchDocuments, setCurrentView }) {
       <header className="mb-8">
         <h1 style={{ fontSize: '28px', fontWeight: 700, color: '#0A2A5E' }}>Upload Document</h1>
         <p style={{ fontSize: '16px', color: '#5a6a8a', marginTop: '0.25rem' }}>
-          The AI assistant will automatically categorise and extract information from your file.
+          Your file is saved on this Filing Assistant server. You choose whether AI reads it.
         </p>
       </header>
+
+      {/* AI privacy choice */}
+      <div className="rounded-xl p-4 mb-6 flex items-start gap-4 border"
+           style={{ backgroundColor: useAi ? '#E0F2FE' : '#E8EEF7', borderColor: 'rgba(10,42,94,0.15)' }}>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={useAi}
+          aria-label="Read this file with AI"
+          onClick={toggleUseAi}
+          disabled={isUploading}
+          className="relative shrink-0 w-12 rounded-full transition-colors mt-0.5"
+          style={{ backgroundColor: useAi ? '#0A2A5E' : '#9aabbf', height: '28px', minHeight: '28px' }}>
+          <span className="absolute top-1 w-5 h-5 rounded-full bg-white transition-all"
+                style={{ left: useAi ? '24px' : '4px' }} />
+        </button>
+        <div className="flex-1">
+          <p className="font-bold text-[#0A2A5E]" style={{ fontSize: '16px' }}>
+            {useAi ? 'AI reading is ON' : 'AI reading is OFF'}
+          </p>
+          <p className="text-[#0A2A5E]" style={{ fontSize: '14px', marginTop: '0.15rem' }}>
+            {useAi
+              ? 'The file is sent to Google Gemini so it can fill in the category, dates and details for you.'
+              : 'The file stays on this server only. You can fill in the category and dates yourself afterwards.'}
+          </p>
+        </div>
+      </div>
 
       {/* 4. DUPLICATE DETECTION PROMPT (HCD Spec 2.1.11 - Zero Yellow) */}
       {duplicateInfo && (
@@ -239,7 +273,7 @@ export default function UploadView({ fetchDocuments, setCurrentView }) {
           <>
             <div className="animate-spin rounded-full h-14 w-14 border-4 border-[#E8EEF7] border-t-[#0A2A5E] mb-5"></div>
             <h2 style={{ fontSize: '22px', fontWeight: 700, color: '#0A2A5E' }}>Processing Document…</h2>
-            <p style={{ fontSize: '16px', color: '#5a6a8a', marginTop: '0.25rem' }}>Checking fingerprints and extracting metadata.</p>
+            <p style={{ fontSize: '16px', color: '#5a6a8a', marginTop: '0.25rem' }}>{useAi ? 'Checking for duplicates and reading the file with AI.' : 'Checking for duplicates and saving the file.'}</p>
           </>
 
         ) : uploadSuccess ? (

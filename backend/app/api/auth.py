@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.models.user import AuthSession, User
+from app.services.document_store import claim_unowned_documents, delete_all_user_documents
 
 router = APIRouter()
 
@@ -117,6 +118,7 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
     db.add(user)
     db.commit()
     db.refresh(user)
+    claim_unowned_documents(db)  # only matters for the very first account
     return _new_session(db, user)
 
 
@@ -140,3 +142,13 @@ def logout(authorization: str | None = Header(default=None), db: Session = Depen
     db.query(AuthSession).filter(AuthSession.token == token).delete()
     db.commit()
     return {"message": "Logged out"}
+
+
+@router.delete("/account")
+def delete_account(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Delete everything: all the user's documents and files, their logins, and the account itself."""
+    count = delete_all_user_documents(db, user.id)
+    db.query(AuthSession).filter(AuthSession.user_id == user.id).delete()
+    db.delete(user)
+    db.commit()
+    return {"message": "Account and all documents deleted", "deleted_documents": count}

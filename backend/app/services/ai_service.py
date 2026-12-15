@@ -83,3 +83,66 @@ def extract_document_metadata(file_path: str):
             "category": "Uncategorized",
             "extracted_data": {"ai_extraction_error": clean_error}
         }
+
+
+# ---------------- Ask AI: chat about one document ----------------
+
+ASK_PROMPT = """
+You are the Digital Filing Assistant. The user is asking about the attached document.
+- Answer using only what is in the document. If the answer is not in it, say so plainly.
+- Keep answers short and clear (a few sentences or a short list). Use plain text, no markdown tables.
+- Dates: say them in a clear format (e.g. 14 March 2027) and mention if something has expired or is due soon.
+"""
+
+
+def _mime_type_for(file_path: str, stored_type: str | None) -> str:
+    if stored_type in ("application/pdf", "image/jpeg", "image/png", "image/webp"):
+        return stored_type
+    lower = file_path.lower()
+    if lower.endswith((".jpg", ".jpeg")):
+        return "image/jpeg"
+    if lower.endswith(".png"):
+        return "image/png"
+    if lower.endswith(".webp"):
+        return "image/webp"
+    return "application/pdf"
+
+
+def ask_document_question(file_path: str, stored_type: str | None, question: str, history: list):
+    """Returns (answer, error_message). Exactly one of them is set."""
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        return None, "Ask AI is not set up: the Gemini API key is missing on the server."
+    try:
+        client = genai.Client(api_key=api_key)
+        with open(file_path, "rb") as f:
+            file_data = f.read()
+
+        conversation = ""
+        for turn in history:
+            speaker = "User" if turn.role == "user" else "Assistant"
+            conversation += f"{speaker}: {turn.text}\n"
+        conversation += f"User: {question}\nAssistant:"
+
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=[
+                ASK_PROMPT,
+                types.Part.from_bytes(data=file_data, mime_type=_mime_type_for(file_path, stored_type)),
+                conversation,
+            ],
+        )
+        answer = (response.text or "").strip()
+        if not answer:
+            return None, "The AI did not return an answer. Please try asking in another way."
+        return answer, None
+    except Exception as e:
+        error_str = str(e)
+        print(f"Error during Ask AI: {error_str}")
+        if "API_KEY_INVALID" in error_str or "API key not valid" in error_str:
+            return None, "Invalid Gemini API key. Please check the server settings."
+        if "quota" in error_str.lower() or "429" in error_str or "503" in error_str or "504" in error_str:
+            return None, "The AI service is busy or out of quota. Please try again in a moment."
+        if "getaddrinfo" in error_str or "Connection" in error_str or "Network" in error_str:
+            return None, "Cannot reach the AI service. Ask AI needs an internet connection."
+        return None, "Something went wrong while asking the AI. Please try again."
