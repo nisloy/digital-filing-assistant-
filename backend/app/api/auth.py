@@ -10,6 +10,8 @@ import hmac
 import re
 import secrets
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -54,6 +56,15 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+
+class PasswordConfirm(BaseModel):
+    password: str
+
+
 class UserOut(BaseModel):
     id: str
     full_name: str
@@ -95,6 +106,8 @@ def get_current_user(
     user = db.query(User).filter(User.id == session.user_id).first()
     if not user:
         raise HTTPException(status_code=401, detail="Account not found")
+    if not user.is_active:
+        raise HTTPException(status_code=401, detail="This account is deactivated.")
     return user
 
 
@@ -128,6 +141,12 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == email).first()
     if not user or not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Incorrect email or password.")
+    if not user.is_active:
+        # Password was right: tell the frontend it can offer to reactivate
+        raise HTTPException(status_code=403, detail={
+            "code": "ACCOUNT_DEACTIVATED",
+            "message": "This account is deactivated. Reactivate it to log in again — your documents are still here.",
+        })
     return _new_session(db, user)
 
 
@@ -152,3 +171,51 @@ def delete_account(user: User = Depends(get_current_user), db: Session = Depends
     db.delete(user)
     db.commit()
     return {"message": "Account and all documents deleted", "deleted_documents": count}
+
+
+@router.post("/change-password")
+def change_password(
+    body: ChangePasswordRequest,
+    authorization: str | None = Header(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Change the password. Other devices are logged out; this one stays logged in."""
+    # 400 (not 401) for a wrong password, so the app does not log the user out
+    if not verify_password(body.current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Your current password is incorrect.")
+    if len(body.new_password) < 6:
+        raise HTTPException(status_code=400, detail="New password must be at least 6 characters.")
+    if body.new_password == body.current_password:
+        raise HTTPException(status_code=400, detail="New password must be different from the current one.")
+
+    user.password_hash = hash_password(body.new_password)
+    current_token = _token_from_header(authorization)
+    db.query(AuthSession).filter(AuthSession.user_id == user.id, AuthSession.token != current_token).delete()
+    db.commit()
+    return {"message": "Password changed. You were logged out on other devices."}
+
+
+@router.post("/deactivate")
+def deactivate_account(body: PasswordConfirm, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Deactivate: keep the documents, but lock the account and log out everywhere until reactivated."""
+    if not verify_password(body.password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Incorrect password.")
+    user.is_active = False
+    user.deactivated_at = datetime.now(timezone.utc)
+    db.query(AuthSession).filter(AuthSession.user_id == user.id).delete()
+    db.commit()
+    return {"message": "Account deactivated"}
+
+
+@router.post("/reactivate", response_model=AuthResponse)
+def reactivate_account(body: LoginRequest, db: Session = Depends(get_db)):
+    """Turn a deactivated account back on (needs the email and password) and log in."""
+    email = body.email.strip().lower()
+    user = db.query(User).filter(User.email == email).first()
+    if not user or not verify_password(body.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Incorrect email or password.")
+    user.is_active = True
+    user.deactivated_at = None
+    db.commit()
+    return _new_session(db, user)

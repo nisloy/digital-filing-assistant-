@@ -8,6 +8,7 @@ import UploadView from './components/UploadView'
 import AlertsView from './components/AlertsView'
 import ArchivedView from './components/ArchivedView'
 import PrivacyView from './components/PrivacyView'
+import AccountView from './components/AccountView'
 import AuthPage from './components/AuthPage'
 import LandingPage from './components/LandingPage'
 
@@ -158,6 +159,9 @@ function App() {
         )}
         {currentView === 'archived' && (
           <ArchivedView documents={archivedDocuments} loading={loading} fetchDocuments={fetchDocuments} />
+        )}
+        {currentView === 'account' && (
+          <AccountView user={user} onDeactivated={clearAuth} setCurrentView={setCurrentView} />
         )}
         {currentView === 'privacy' && (
           <PrivacyView

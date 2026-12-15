@@ -47,6 +47,22 @@ def ensure_user_id_column():
 
 ensure_user_id_column()
 
+# Ensure users table has the account deactivation columns
+def ensure_user_status_columns():
+    try:
+        with engine.connect() as conn:
+            from sqlalchemy import text
+            cols = [r[1] for r in conn.execute(text("PRAGMA table_info(users)")).fetchall()]
+            if "is_active" not in cols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT 1"))
+            if "deactivated_at" not in cols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN deactivated_at DATETIME"))
+            conn.commit()
+    except Exception as e:
+        print("Note on users status columns check:", e)
+
+ensure_user_status_columns()
+
 # Documents uploaded before accounts existed go to the oldest account
 from app.core.database import SessionLocal
 from app.services.document_store import claim_unowned_documents

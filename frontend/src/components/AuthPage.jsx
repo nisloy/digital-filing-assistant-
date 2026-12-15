@@ -1,39 +1,7 @@
 import React, { useState } from 'react';
 
 import { API_URL } from '../api';
-
-// Password field with an eye button to show / hide what was typed
-function PasswordInput({ className, ...props }) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <div className="relative">
-      <input {...props} className={`${className} pr-12`} type={visible ? 'text' : 'password'} required minLength={6} />
-      <button
-        type="button"
-        onClick={() => setVisible(v => !v)}
-        aria-label={visible ? 'Hide password' : 'Show password'}
-        title={visible ? 'Hide password' : 'Show password'}
-        className="absolute right-0 top-0 h-full w-11 flex items-center justify-center rounded-r-lg hover:bg-[#0A2A5E]/5"
-        style={{ color: '#0A2A5E' }}>
-        {visible ? (
-          /* eye with slash: click to hide */
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
-            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
-            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
-            <line x1="1" y1="1" x2="23" y2="23"></line>
-          </svg>
-        ) : (
-          /* open eye: click to show */
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-        )}
-      </button>
-    </div>
-  );
-}
+import PasswordInput from './PasswordInput';
 
 export default function AuthPage({ onAuthenticated, initialMode = 'login', onBack }) {
   const [mode, setMode]         = useState(initialMode); // 'login' | 'register'
@@ -43,19 +11,44 @@ export default function AuthPage({ onAuthenticated, initialMode = 'login', onBac
   const [confirm, setConfirm]   = useState('');
   const [error, setError]       = useState('');
   const [busy, setBusy]         = useState(false);
+  const [deactivated, setDeactivated] = useState(false); // login found a deactivated account
 
   const isRegister = mode === 'register';
 
   const switchMode = () => {
     setMode(isRegister ? 'login' : 'register');
     setError('');
+    setDeactivated(false);
     setPassword('');
     setConfirm('');
+  };
+
+  const handleReactivate = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_URL}/api/auth/reactivate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(typeof data.detail === 'string' ? data.detail : 'Could not reactivate the account.');
+        return;
+      }
+      onAuthenticated(data.token, data.user);
+    } catch {
+      setError('Cannot reach the server. Make sure the backend is running.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setDeactivated(false);
 
     if (isRegister && password !== confirm) {
       setError('Passwords do not match.');
@@ -73,6 +66,10 @@ export default function AuthPage({ onAuthenticated, initialMode = 'login', onBac
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 403 && data.detail?.code === 'ACCOUNT_DEACTIVATED') {
+        setDeactivated(true);
+        return;
+      }
       if (!res.ok) {
         setError(typeof data.detail === 'string' ? data.detail : 'Something went wrong. Please try again.');
         return;
@@ -116,6 +113,19 @@ export default function AuthPage({ onAuthenticated, initialMode = 'login', onBac
         <p className="mb-6 text-sm" style={{ color: '#0A2A5E', opacity: 0.7 }}>
           {isRegister ? 'Sign up to start organising your documents.' : 'Welcome back. Log in to see your documents.'}
         </p>
+
+        {deactivated && (
+          <div role="alert" className="mb-4 px-4 py-3 rounded-lg text-sm"
+               style={{ backgroundColor: '#E0F2FE', color: '#0A2A5E', border: '1px solid rgba(10,42,94,0.2)' }}>
+            <p className="font-bold mb-1">This account is deactivated</p>
+            <p className="mb-3">Your documents are still saved. Reactivate the account to log in again.</p>
+            <button type="button" onClick={handleReactivate} disabled={busy}
+                    className="w-full rounded-lg font-bold text-white disabled:opacity-60"
+                    style={{ backgroundColor: '#0A2A5E' }}>
+              {busy ? 'Please wait…' : 'Reactivate my account'}
+            </button>
+          </div>
+        )}
 
         {error && (
           <div role="alert" className="mb-4 px-4 py-3 rounded-lg text-sm font-semibold"
