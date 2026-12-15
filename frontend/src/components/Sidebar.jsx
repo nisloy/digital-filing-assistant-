@@ -5,7 +5,9 @@ export default function Sidebar({
   setIsSidebarOpen, 
   currentView, 
   setCurrentView, 
-  documents 
+  documents,
+  user,
+  onLogout
 }) {
   const expiringCount = documents.filter(d => {
     if (!d.expiration_date) return false;
@@ -121,6 +123,22 @@ export default function Sidebar({
         </nav>
 
         <div className="p-4 border-t border-white/10">
+          {user && (
+            <div className="mb-3">
+              <p className="text-white font-semibold text-sm truncate" title={user.email}>{user.full_name}</p>
+              <p className="text-white/50 text-xs truncate mb-2">{user.email}</p>
+              <button
+                onClick={onLogout}
+                className="w-full flex items-center justify-center gap-2 rounded-lg font-semibold text-sm text-white border border-white/30 hover:bg-white/10 transition-colors">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+                Log out
+              </button>
+            </div>
+          )}
           <p className="text-white/40 text-xs text-center">© {new Date().getFullYear()} Digital Filing Assistant. All rights reserved.</p>
         </div>
       </aside>

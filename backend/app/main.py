@@ -12,6 +12,7 @@ os.makedirs("uploads", exist_ok=True)
 
 # Import models so SQLAlchemy registers them before creating tables
 from app.models.document import Document
+from app.models.user import User, AuthSession
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -50,6 +51,7 @@ app.add_middleware(
 def read_root():
     return {"message": "Welcome to the Digital Filing Assistant API"}
 
-from app.api import documents, system
+from app.api import documents, system, auth
+app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
 app.include_router(documents.router, prefix="/api/documents", tags=["Documents"])
 app.include_router(system.router, prefix="/api/system", tags=["System"])
