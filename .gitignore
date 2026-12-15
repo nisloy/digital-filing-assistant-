@@ -11,3 +11,5 @@ __pycache__/
 **/__pycache__/
 *.py[cod]
 *$py.class
+backend/reports/
+backend/test_admin_login.txt

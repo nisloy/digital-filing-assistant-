@@ -123,6 +123,7 @@ export default function LandingPage({ onLogin, onSignup }) {
           <ul className="list-disc pl-5 space-y-1.5 text-sm" style={{ fontSize: '15px' }}>
             <li>Your files are saved on the computer that runs the Filing Assistant, not in a public cloud folder.</li>
             <li>AI reading and Ask AI are optional. When you use them, that one file is sent to Google Gemini to be read.</li>
+            <li>Only you can open your files. Administrators see account details and document counts, categories and dates for reports — never your file names or file contents.</li>
             <li>You can upload without AI, archive documents, or delete everything — including your account — at any time.</li>
           </ul>
         </div>

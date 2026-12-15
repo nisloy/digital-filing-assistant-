@@ -69,6 +69,7 @@ class UserOut(BaseModel):
     id: str
     full_name: str
     email: str
+    is_admin: bool = False
 
 
 class AuthResponse(BaseModel):
@@ -77,7 +78,7 @@ class AuthResponse(BaseModel):
 
 
 def _user_out(user: User) -> UserOut:
-    return UserOut(id=user.id, full_name=user.full_name, email=user.email)
+    return UserOut(id=user.id, full_name=user.full_name, email=user.email, is_admin=bool(user.is_admin))
 
 
 def _new_session(db: Session, user: User) -> AuthResponse:
@@ -108,6 +109,12 @@ def get_current_user(
         raise HTTPException(status_code=401, detail="Account not found")
     if not user.is_active:
         raise HTTPException(status_code=401, detail="This account is deactivated.")
+    return user
+
+
+def get_current_admin(user: User = Depends(get_current_user)) -> User:
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="Only administrators can do this.")
     return user
 
 

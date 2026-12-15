@@ -13,6 +13,7 @@ os.makedirs("uploads", exist_ok=True)
 # Import models so SQLAlchemy registers them before creating tables
 from app.models.document import Document
 from app.models.user import User, AuthSession
+from app.models.report import Report
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -57,6 +58,8 @@ def ensure_user_status_columns():
                 conn.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT 1"))
             if "deactivated_at" not in cols:
                 conn.execute(text("ALTER TABLE users ADD COLUMN deactivated_at DATETIME"))
+            if "is_admin" not in cols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT 0"))
             conn.commit()
     except Exception as e:
         print("Note on users status columns check:", e)
@@ -90,7 +93,8 @@ app.add_middleware(
 def read_root():
     return {"message": "Welcome to the Digital Filing Assistant API"}
 
-from app.api import documents, system, auth
+from app.api import documents, system, auth, admin
+app.include_router(admin.router, prefix="/api/admin", tags=["Admin"])
 app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
 app.include_router(documents.router, prefix="/api/documents", tags=["Documents"])
 app.include_router(system.router, prefix="/api/system", tags=["System"])

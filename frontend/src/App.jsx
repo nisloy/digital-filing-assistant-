@@ -9,6 +9,7 @@ import AlertsView from './components/AlertsView'
 import ArchivedView from './components/ArchivedView'
 import PrivacyView from './components/PrivacyView'
 import AccountView from './components/AccountView'
+import AdminView from './components/AdminView'
 import AuthPage from './components/AuthPage'
 import LandingPage from './components/LandingPage'
 
@@ -77,7 +78,7 @@ function App() {
     localStorage.setItem('authUser', JSON.stringify(newUser));
     setToken(newToken);
     setUser(newUser);
-    setCurrentView('home');
+    setCurrentView(newUser?.is_admin ? 'admin' : 'home');
   };
 
   const handleLogout = async () => {
@@ -94,6 +95,10 @@ function App() {
       </div>
     );
   }
+
+  // Admin accounts only use the Admin Panel and Privacy & Data
+  const ADMIN_VIEWS = ['admin', 'privacy'];
+  const view = user?.is_admin && !ADMIN_VIEWS.includes(currentView) ? 'admin' : currentView;
 
   if (!token || !user) {
     if (publicScreen === 'landing') {
@@ -120,7 +125,7 @@ function App() {
       <Sidebar
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
-        currentView={currentView}
+        currentView={view}
         setCurrentView={setCurrentView}
         documents={documents}
         archivedCount={archivedDocuments.length}
@@ -145,25 +150,26 @@ function App() {
         {/* Mobile padding for the fixed top bar */}
         <div className="h-14 md:h-0"></div>
 
-        {currentView === 'home' && (
+        {view === 'home' && (
           <HomeView documents={documents} loading={loading} setCurrentView={setCurrentView} fetchDocuments={fetchDocuments} />
         )}
-        {currentView === 'dashboard' && (
+        {view === 'dashboard' && (
           <Dashboard documents={documents} loading={loading} setCurrentView={setCurrentView} fetchDocuments={fetchDocuments} />
         )}
-        {currentView === 'upload' && (
+        {view === 'upload' && (
           <UploadView fetchDocuments={fetchDocuments} setCurrentView={setCurrentView} />
         )}
-        {currentView === 'alerts' && (
+        {view === 'alerts' && (
           <AlertsView documents={documents} setCurrentView={setCurrentView} fetchDocuments={fetchDocuments} />
         )}
-        {currentView === 'archived' && (
+        {view === 'archived' && (
           <ArchivedView documents={archivedDocuments} loading={loading} fetchDocuments={fetchDocuments} />
         )}
-        {currentView === 'account' && (
+        {view === 'admin' && user.is_admin && <AdminView />}
+        {view === 'account' && (
           <AccountView user={user} onDeactivated={clearAuth} setCurrentView={setCurrentView} />
         )}
-        {currentView === 'privacy' && (
+        {view === 'privacy' && (
           <PrivacyView
             user={user}
             documentCount={allDocuments.length}

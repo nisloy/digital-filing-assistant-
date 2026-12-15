@@ -73,7 +73,8 @@ export default function PrivacyView({ user, documentCount, fetchDocuments, onAcc
         <h2 className="mb-3" style={{ fontSize: '20px' }}>Privacy statement</h2>
         <ul className="list-disc pl-5 space-y-2">
           <li><strong>Where files are kept:</strong> your documents are saved on the computer that runs the Filing Assistant server, in its uploads folder and local database. They are not put in a public cloud folder.</li>
-          <li><strong>Who can see them:</strong> only your account. Other accounts on the same Filing Assistant cannot see, open or change your documents.</li>
+          <li><strong>Who can see them:</strong> only your account can open your files. Other users cannot see, open or change your documents.</li>
+          <li><strong>Administrators:</strong> for statistics and reports, administrators can see your name, email and summary information about your documents (how many, their categories, dates and sizes). They never see your file names and cannot open or read your files.</li>
           <li><strong>When AI is used:</strong> AI reading (when you upload with AI switched on) and Ask AI send that one file, and your question, to Google Gemini over the internet to be read. If you upload with AI switched off, the file is not sent anywhere.</li>
           <li><strong>Your control:</strong> you can edit details, archive, delete a single document, or delete everything below at any time.</li>
         </ul>

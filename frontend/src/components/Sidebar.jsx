@@ -16,7 +16,7 @@ export default function Sidebar({
     return diffDays <= 30;
   }).length;
 
-  const navItems = [
+  const allNavItems = [
     {
       id: 'home',
       label: 'Home',
@@ -72,6 +72,17 @@ export default function Sidebar({
         </svg>
       ),
     },
+    ...(user?.is_admin ? [{
+      id: 'admin',
+      label: 'Admin Panel',
+      icon: (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+      ),
+    }] : []),
     {
       id: 'account',
       label: 'Account Settings',
@@ -92,6 +103,12 @@ export default function Sidebar({
       ),
     },
   ];
+
+
+  // Admin accounts only see the Admin Panel and Privacy & Data
+  const navItems = user?.is_admin
+    ? allNavItems.filter(item => item.id === 'admin' || item.id === 'privacy')
+    : allNavItems;
 
   return (
     <>

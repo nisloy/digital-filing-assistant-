@@ -18,6 +18,8 @@ class User(Base):
     # Deactivated accounts keep their documents but cannot be used until reactivated
     is_active = Column(Boolean, nullable=False, default=True, server_default="1")
     deactivated_at = Column(DateTime(timezone=True), nullable=True)
+    # Administrators can see system statistics and generate reports
+    is_admin = Column(Boolean, nullable=False, default=False, server_default="0")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
