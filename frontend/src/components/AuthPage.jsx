@@ -107,7 +107,6 @@ export default function AuthPage({ onAuthenticated, initialMode = 'login', onBac
                 style={{ backgroundColor: '#0A2A5E' }}>FA</span>
           <div>
             <p className="font-bold text-lg leading-tight" style={{ color: '#0A2A5E' }}>Filing Assistant</p>
-            <p className="text-sm" style={{ color: '#0A2A5E', opacity: 0.6 }}>University of Rwanda</p>
           </div>
         </div>
 

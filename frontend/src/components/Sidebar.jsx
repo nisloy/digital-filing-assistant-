@@ -115,7 +115,6 @@ export default function Sidebar({
           <span className="w-9 h-9 rounded bg-white flex items-center justify-center font-bold text-sm" style={{ color: '#0A2A5E' }}>FA</span>
           <div>
             <p className="text-white font-bold text-base leading-tight">Filing Assistant</p>
-            <p className="text-white/50 text-xs">University of Rwanda</p>
           </div>
         </div>
 

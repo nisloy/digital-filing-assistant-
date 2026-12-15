@@ -33,17 +33,16 @@ def get_system_info(db: Session = Depends(get_db), user: User = Depends(get_curr
     return {
         "app_name": "Digital Filing Assistant",
         "version": "1.0.0",
-        "institution": "University of Rwanda - College of Science and Technology",
         "default_system_type": "academic",
         "system_types": {
             "academic": {
                 "id": "academic",
                 "name": "Academic & Student Filing System",
-                "badge": "University of Rwanda CST Edition",
+                "badge": "Academic Edition",
                 "icon": "academic",
                 "welcome_title": "Welcome to your Academic Filing System",
                 "tagline": "Specialized for managing course modules, student credentials, fee receipts, and academic submissions.",
-                "description": "Engineered for students and faculty at the University of Rwanda. Streamlines transcript storage, exam card verification, and deadline tracking.",
+                "description": "Engineered for students and faculty. Streamlines transcript storage, exam card verification, and deadline tracking.",
                 "recommended_categories": ["Certificate", "Student ID", "Transcript", "Fee Receipt", "Course Material", "Contract"],
                 "accent_color": "#0A2A5E"
             },

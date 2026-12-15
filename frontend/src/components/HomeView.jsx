@@ -25,9 +25,9 @@ export default function HomeView({ documents, loading, setCurrentView, fetchDocu
     academic: {
       id: 'academic',
       name: 'Academic & Student Filing System',
-      badge: 'University of Rwanda · CST Edition',
+      badge: 'Academic Edition',
       heading: 'Academic Filing Assistant',
-      greetingPhrase: 'Welcome to your University of Rwanda Academic Hub.',
+      greetingPhrase: 'Welcome to your Academic Hub.',
       tagline: 'Centrally organise course modules, student ID, transcripts, tuition receipts, and exam registrations with automated AI intelligence.',
       icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -43,7 +43,7 @@ export default function HomeView({ documents, loading, setCurrentView, fetchDocu
         { label: 'Internship & Offers', category: 'Contract' },
         { label: 'Course Syllabi & Notes', category: 'Other' },
       ],
-      systemQuote: 'Optimized for University of Rwanda students, faculty, and academic cohorts.'
+      systemQuote: 'Optimized for students, faculty, and academic cohorts.'
     },
     personal: {
       id: 'personal',

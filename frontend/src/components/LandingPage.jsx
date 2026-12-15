@@ -50,7 +50,6 @@ export default function LandingPage({ onLogin, onSignup }) {
                 style={{ backgroundColor: NAVY }}>FA</span>
           <div>
             <p className="font-bold text-base leading-tight">Filing Assistant</p>
-            <p className="text-xs opacity-60">University of Rwanda</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -99,7 +98,7 @@ export default function LandingPage({ onLogin, onSignup }) {
       {/* Features */}
       <section className="px-6 md:px-12 py-14">
         <h2 className="mb-2">What you can do</h2>
-        <p className="mb-8 opacity-70">Built from feedback from University of Rwanda students.</p>
+        <p className="mb-8 opacity-70">Built from feedback from students.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {features.map(f => (
             <div key={f.title} className="rounded-xl p-5" style={{ backgroundColor: '#E8EEF7' }}>
@@ -130,7 +129,7 @@ export default function LandingPage({ onLogin, onSignup }) {
       </section>
 
       <footer className="px-6 md:px-12 py-6 border-t border-[#0A2A5E]/10 text-xs opacity-60 text-center">
-        © {new Date().getFullYear()} Digital Filing Assistant · University of Rwanda
+        © {new Date().getFullYear()} Digital Filing Assistant
       </footer>
     </div>
   );
