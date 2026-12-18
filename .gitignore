@@ -13,3 +13,5 @@ __pycache__/
 *$py.class
 backend/reports/
 backend/test_admin_login.txt
+# Demo emails (password reset codes) saved in demo email mode
+backend/outbox/
