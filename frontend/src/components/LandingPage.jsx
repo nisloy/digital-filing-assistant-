@@ -39,6 +39,82 @@ const features = [
   },
 ];
 
+// Illustration for the right side of the hero: a file folder holding documents.
+function HeroIllustration() {
+  const line = (x, y, w) => <rect x={x} y={y} width={w} height="7" rx="3.5" fill="#C9D4E5" />;
+  return (
+    <svg viewBox="0 0 440 360" className="w-full h-auto" role="img"
+         aria-label="A file folder holding a certificate, an ID card and a receipt">
+      <defs>
+        <filter id="heroShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#020C1E" floodOpacity="0.35" />
+        </filter>
+      </defs>
+
+      {/* Folder back */}
+      <path d="M82 78 h92 a12 12 0 0 1 9 4 l16 18 h160 a14 14 0 0 1 14 14 v190 a14 14 0 0 1 -14 14 H82 a14 14 0 0 1 -14 -14 V92 a14 14 0 0 1 14 -14 z"
+            fill="#E0A93B" filter="url(#heroShadow)" />
+
+      {/* Certificate (back sheet) */}
+      <g transform="rotate(-9 190 170)">
+        <rect x="104" y="58" width="170" height="210" rx="8" fill="#FFFFFF" />
+        <rect x="104" y="58" width="170" height="210" rx="8" fill="none" stroke="#E8EEF7" strokeWidth="2" />
+        <rect x="132" y="80" width="114" height="10" rx="5" fill="#0A2A5E" />
+        {line(124, 104, 130)}{line(124, 118, 110)}{line(124, 132, 122)}
+        <circle cx="232" cy="236" r="15" fill="#F5C35B" />
+        <path d="M225 248 l-5 16 l12 -6 l12 6 l-5 -16" fill="#E0A93B" />
+      </g>
+
+      {/* Receipt (middle sheet) */}
+      <g transform="rotate(8 280 160)">
+        <rect x="210" y="52" width="140" height="200" rx="8" fill="#F7F9FC" />
+        <rect x="226" y="72" width="70" height="10" rx="5" fill="#123C7E" />
+        {line(226, 96, 108)}{line(226, 110, 90)}{line(226, 124, 100)}
+        <rect x="226" y="146" width="108" height="2" fill="#C9D4E5" />
+        <rect x="226" y="158" width="44" height="9" rx="4.5" fill="#0A2A5E" />
+        <rect x="292" y="158" width="42" height="9" rx="4.5" fill="#0A2A5E" />
+      </g>
+
+      {/* ID card (front sheet) */}
+      <g>
+        <rect x="150" y="70" width="150" height="190" rx="8" fill="#FFFFFF" />
+        <rect x="150" y="70" width="150" height="30" rx="8" fill="#1A4E9E" />
+        <rect x="150" y="90" width="150" height="10" fill="#1A4E9E" />
+        <rect x="166" y="114" width="44" height="54" rx="6" fill="#E8EEF7" />
+        <circle cx="188" cy="133" r="10" fill="#9FB3D1" />
+        <path d="M172 164 a16 14 0 0 1 32 0 z" fill="#9FB3D1" />
+        {line(220, 118, 64)}{line(220, 132, 50)}{line(220, 146, 58)}
+        {line(166, 182, 118)}{line(166, 196, 96)}
+      </g>
+
+      {/* Folder front */}
+      <path d="M60 200 a14 14 0 0 1 14 -14 h300 a14 14 0 0 1 14 15 l-12 100 a14 14 0 0 1 -14 13 H86 a14 14 0 0 1 -14 -13 z"
+            fill="#F5C35B" />
+      <rect x="168" y="230" width="112" height="34" rx="6" fill="#FFFFFF" opacity="0.9" />
+      <text x="224" y="252" textAnchor="middle" fontSize="14" fontWeight="700" fill="#0A2A5E"
+            fontFamily='"Noto Sans", Arial, sans-serif'>My Documents</text>
+
+      {/* Expiry reminder chip */}
+      <g filter="url(#heroShadow)">
+        <rect x="262" y="22" width="166" height="40" rx="20" fill="#FFFFFF" />
+        <circle cx="284" cy="42" r="7" fill="#E0A93B" />
+        <text x="298" y="47" fontSize="13" fontWeight="700" fill="#0A2A5E"
+              fontFamily='"Noto Sans", Arial, sans-serif'>Expires in 12 days</text>
+      </g>
+
+      {/* AI sorted chip */}
+      <g filter="url(#heroShadow)">
+        <rect x="14" y="290" width="176" height="40" rx="20" fill="#FFFFFF" />
+        <circle cx="36" cy="310" r="9" fill="#1E8E5A" />
+        <path d="M31.5 310 l3 3 l6 -6" fill="none" stroke="#FFFFFF" strokeWidth="2.2"
+              strokeLinecap="round" strokeLinejoin="round" />
+        <text x="52" y="315" fontSize="13" fontWeight="700" fill="#0A2A5E"
+              fontFamily='"Noto Sans", Arial, sans-serif'>Sorted: Certificate</text>
+      </g>
+    </svg>
+  );
+}
+
 export default function LandingPage({ onLogin, onSignup }) {
   return (
     <div className="min-h-screen w-full overflow-y-auto"
@@ -68,6 +144,7 @@ export default function LandingPage({ onLogin, onSignup }) {
       {/* Hero */}
       <section className="px-6 md:px-12 py-14 md:py-20"
                style={{ background: 'linear-gradient(135deg, #0A2A5E 0%, #123C7E 60%, #1A4E9E 100%)' }}>
+        <div className="flex items-center justify-between gap-10">
         <div className="max-w-3xl">
           <span className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide text-white mb-5"
                 style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}>
@@ -92,6 +169,10 @@ export default function LandingPage({ onLogin, onSignup }) {
               I already have an account
             </button>
           </div>
+        </div>
+        <div className="hidden lg:block flex-shrink-0 w-[380px] xl:w-[440px]">
+          <HeroIllustration />
+        </div>
         </div>
       </section>
 
