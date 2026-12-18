@@ -2,15 +2,7 @@ import React, { useState, useEffect } from 'react';
 import DocumentModal from './DocumentModal';
 
 export default function HomeView({ documents, loading, setCurrentView, fetchDocuments }) {
-  const [systemType, setSystemType] = useState(() => {
-    return localStorage.getItem('dfs_system_type') || 'academic';
-  });
   const [previewDoc, setPreviewDoc] = useState(null);
-
-  const handleSystemTypeChange = (typeId) => {
-    setSystemType(typeId);
-    localStorage.setItem('dfs_system_type', typeId);
-  };
 
   // Determine time of day greeting
   const getGreeting = () => {
@@ -20,80 +12,22 @@ export default function HomeView({ documents, loading, setCurrentView, fetchDocu
     return 'Good Evening';
   };
 
-  // System type configuration dictionary
-  const systemConfigs = {
-    academic: {
-      id: 'academic',
-      name: 'Academic & Student Filing System',
-      badge: 'Academic Edition',
-      heading: 'Academic Filing Assistant',
-      greetingPhrase: 'Welcome to your Academic Hub.',
-      tagline: 'Centrally organise course modules, student ID, transcripts, tuition receipts, and exam registrations with automated AI intelligence.',
-      icon: (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-          <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
-        </svg>
-      ),
-      recommendedDocs: [
-        { label: 'Student ID & Cards', category: 'ID Card' },
-        { label: 'Academic Certificates', category: 'Certificate' },
-        { label: 'Module Transcripts', category: 'Transcript' },
-        { label: 'Tuition & Fee Receipts', category: 'Receipt' },
-        { label: 'Internship & Offers', category: 'Contract' },
-        { label: 'Course Syllabi & Notes', category: 'Other' },
-      ],
-      systemQuote: 'Optimized for students, faculty, and academic cohorts.'
-    },
-    personal: {
-      id: 'personal',
-      name: 'Personal & Financial Document Vault',
-      badge: 'Private Vault Edition',
-      heading: 'Personal Document Vault',
-      greetingPhrase: 'Welcome to your Secure Personal Document Vault.',
-      tagline: 'Private filing for national IDs, passports, medical records, invoices, and warranties. Files stay on this server, and AI reading is your choice.',
-      icon: (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-        </svg>
-      ),
-      recommendedDocs: [
-        { label: 'Passports & Visas', category: 'Passport' },
-        { label: 'National ID Cards', category: 'ID Card' },
-        { label: 'Store & Expense Receipts', category: 'Receipt' },
-        { label: 'Utility & Bill Invoices', category: 'Invoice' },
-        { label: 'Bank Statements', category: 'Bank Statement' },
-        { label: 'Leases & Agreements', category: 'Contract' },
-      ],
-      systemQuote: 'Files are saved on this server. Only AI reading and Ask AI send a file to Google Gemini — turn AI off when uploading to keep it here.'
-    },
-    enterprise: {
-      id: 'enterprise',
-      name: 'Institutional & Enterprise Archive',
-      badge: 'Enterprise Compliance Edition',
-      heading: 'Enterprise Filing Archive',
-      greetingPhrase: 'Welcome to your Institutional Filing & Compliance Archive.',
-      tagline: 'High-efficiency document processing for institutional policies, corporate contracts, invoices, and audit-ready records.',
-      icon: (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-        </svg>
-      ),
-      recommendedDocs: [
-        { label: 'Institutional Contracts', category: 'Contract' },
-        { label: 'Vendor Invoices', category: 'Invoice' },
-        { label: 'Financial Statements', category: 'Bank Statement' },
-        { label: 'Accreditation Credentials', category: 'Certificate' },
-        { label: 'Official Correspondence', category: 'Other' },
-        { label: 'Audit Records', category: 'Receipt' },
-      ],
-      systemQuote: 'Structured multi-category indexing with automated AI metadata parsing.'
-    }
+  // What the Home page shows: the student (academic) version of the app
+  const currentConfig = {
+    name: 'Academic & Student Filing System',
+    badge: 'Academic Edition',
+    heading: 'Academic Filing Assistant',
+    greetingPhrase: 'Welcome to your Academic Hub.',
+    tagline: 'Centrally organise course modules, student ID, transcripts, tuition receipts, and exam registrations with automated AI intelligence.',
+    recommendedDocs: [
+      { label: 'Student ID & Cards', category: 'ID Card' },
+      { label: 'Academic Certificates', category: 'Certificate' },
+      { label: 'Module Transcripts', category: 'Transcript' },
+      { label: 'Tuition & Fee Receipts', category: 'Receipt' },
+      { label: 'Internship & Offers', category: 'Contract' },
+      { label: 'Course Syllabi & Notes', category: 'Other' },
+    ],
   };
-
-  const currentConfig = systemConfigs[systemType] || systemConfigs.academic;
 
   // Compute urgent stats
   const today = new Date();
@@ -200,77 +134,6 @@ export default function HomeView({ documents, loading, setCurrentView, fetchDocu
               </button>
             )}
           </div>
-        </div>
-      </section>
-
-      {/* 2. SYSTEM TYPE SELECTOR */}
-      <section className="mb-10" aria-label="System Type Switcher">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-          <div>
-            <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#0A2A5E' }}>
-              System Configuration Type
-            </h2>
-            <p style={{ fontSize: '14px', color: '#5a6a8a' }}>
-              Select the active system type to tailor categories, AI extractions, and workflows.
-            </p>
-          </div>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded bg-[#E8EEF7] text-[#0A2A5E] self-start sm:self-auto">
-            Stored Locally in Browser
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {Object.values(systemConfigs).map((cfg) => {
-            const isSelected = systemType === cfg.id;
-            return (
-              <button
-                key={cfg.id}
-                onClick={() => handleSystemTypeChange(cfg.id)}
-                aria-pressed={isSelected}
-                className="flex flex-col text-left p-5 rounded-xl transition-all duration-200 cursor-pointer min-h-[140px] relative overflow-hidden"
-                style={{
-                  backgroundColor: isSelected ? '#FFFFFF' : '#E8EEF7',
-                  border: isSelected ? '2px solid #0A2A5E' : '1px solid rgba(10,42,94,0.1)',
-                  boxShadow: isSelected ? '0 8px 20px -4px rgba(10,42,94,0.15)' : 'none',
-                  transform: isSelected ? 'translateY(-2px)' : 'none'
-                }}
-              >
-                {isSelected && (
-                  <div 
-                    className="absolute top-0 right-0 px-3 py-1 rounded-bl-lg font-bold text-xs text-white flex items-center gap-1"
-                    style={{ backgroundColor: '#0A2A5E' }}
-                  >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    Active System
-                  </div>
-                )}
-
-                <div className="flex items-center gap-3 mb-2.5" style={{ color: '#0A2A5E' }}>
-                  <div 
-                    className="w-10 h-10 rounded-lg flex items-center justify-center"
-                    style={{ 
-                      backgroundColor: isSelected ? '#0A2A5E' : 'rgba(10,42,94,0.08)',
-                      color: isSelected ? '#FFFFFF' : '#0A2A5E'
-                    }}
-                  >
-                    {cfg.icon}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-base leading-tight" style={{ color: '#0A2A5E' }}>
-                      {cfg.name}
-                    </h3>
-                    <span className="text-xs text-[#5a6a8a]">{cfg.badge}</span>
-                  </div>
-                </div>
-
-                <p className="text-xs text-[#5a6a8a] leading-relaxed mt-1">
-                  {cfg.systemQuote}
-                </p>
-              </button>
-            );
-          })}
         </div>
       </section>
 
